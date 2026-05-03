@@ -1,29 +1,104 @@
-let itens = [];
-let total = 0;
+// ==========================================
+// 1. MODELO DE DADOS E PADRÕES DE PROJETO
+// ==========================================
 
-function adicionar() {
-  let produto = document.getElementById("produto").value;
-  let qtd = document.getElementById("qtd").value;
+class Produto {
+  constructor(nome, preco) {
+    this.nome = nome;
+    this.preco = preco;
+  }
+}
 
-  if (qtd == "" || qtd <= 0) {
-    alert("Quantidade inválida");
+class ItemPedido {
+  constructor(produto, qtd) {
+    this.produto = produto;
+    this.qtd = qtd;
+    this.subtotal = produto.preco * qtd;
+  }
+}
+
+// PADRÃO FACTORY
+// Isola a criação dos produtos e suas regras de preço.
+class ProdutoFactory {
+  static criar(tipo) {
+    switch (tipo) {
+      case "pastel": return new Produto("Pastel", 5);
+      case "caldo": return new Produto("Caldo", 7);
+      case "refrigerante": return new Produto("Refrigerante", 4);
+      case "suco": return new Produto("Suco", 6);
+      default: throw new Error("Produto inválido");
+    }
+  }
+}
+
+// PADRÃO SINGLETON
+// Gerencia o estado global do carrinho, garantindo uma única instância.
+class PedidoManager {
+  constructor() {
+    if (PedidoManager.instancia) {
+      return PedidoManager.instancia;
+    }
+    this.itens = [];
+    this.total = 0;
+    PedidoManager.instancia = this; 
   }
 
-  let preco = 0;
+  adicionarItem(produto, qtd) {
+    const item = new ItemPedido(produto, qtd);
+    this.itens.push(item);
+    this.calcularTotal(); 
+  }
 
-  if (produto == "pastel") preco = 5;
-  if (produto == "caldo") preco = 7;
-  if (produto == "refrigerante") preco = 4;
-  if (produto == "suco") preco = 6;
+  removerUltimo() {
+    this.itens.pop();
+    this.calcularTotal();
+  }
 
-  let subtotal = preco * qtd;
+  calcularTotal() {
+    this.total = this.itens.reduce((soma, item) => soma + item.subtotal, 0);
+    return this.total;
+  }
 
-  itens.push({
-    produto: produto,
-    qtd: qtd,
-    subtotal: subtotal
-  });
+  calcularTotalFinal() {
+    let desconto = 0;
+    if (this.total > 100) {
+      desconto = this.total * 0.2;
+    } else if (this.total > 50) {
+      desconto = this.total * 0.1;
+    }
+    let taxa = this.total * 0.05;
+    return this.total - desconto + taxa;
+  }
 
+  limpar() {
+    this.itens = [];
+    this.total = 0;
+  }
+}
+
+// Instância única que será utilizada pela Interface
+const pedidoAtual = new PedidoManager();
+
+
+// ==========================================
+// 2. INTERFACE E EVENTOS (Controller / DOM)
+// ==========================================
+
+function adicionar() {
+  let tipoProduto = document.getElementById("produto").value;
+  let qtd = parseInt(document.getElementById("qtd").value);
+
+  if (isNaN(qtd) || qtd <= 0) {
+    alert("Quantidade inválida");
+    return;
+  }
+
+  // A Interface solicita o produto à Factory, sem saber o preço
+  let produto = ProdutoFactory.criar(tipoProduto);
+  
+  // A Interface delega a adição ao Singleton
+  pedidoAtual.adicionarItem(produto, qtd);
+  
   atualizarLista();
 }
 
@@ -31,69 +106,42 @@ function atualizarLista() {
   let lista = document.getElementById("lista");
   lista.innerHTML = "";
 
-  total = 0;
-
-  for (let i = 0; i < itens.length; i++) {
-    let item = itens[i];
-
+  // A Interface apenas consome os dados para renderizar
+  pedidoAtual.itens.forEach(item => {
     let li = document.createElement("li");
-    li.innerHTML = item.produto + " | Qtd: " + item.qtd + " | R$ " + item.subtotal;
-
+    li.innerHTML = `${item.produto.nome} | Qtd: ${item.qtd} | R$ ${item.subtotal.toFixed(2)}`;
     lista.appendChild(li);
+  });
 
-    total = total + item.subtotal;
-  }
-
-  document.getElementById("total").innerText = total;
-
+  document.getElementById("total").innerText = pedidoAtual.total.toFixed(2);
   salvarTotal();
 }
 
 function salvarTotal() {
-  // duplicação de responsabilidade
-  localStorage.setItem("total", total);
+  localStorage.setItem("total", pedidoAtual.total);
 }
 
 function finalizar() {
-  let desconto = 0;
-
-  if (total > 100) {
-    desconto = total * 0.2;
-  } else if (total > 50) {
-    desconto = total * 0.1;
+  if (pedidoAtual.itens.length === 0) {
+    alert("Adicione itens antes de finalizar.");
+    return;
   }
 
-  let taxa = total * 0.05;
+  // Delega o cálculo de impostos e descontos ao gerenciador
+  let totalFinal = pedidoAtual.calcularTotalFinal();
 
-  let totalFinal = total - desconto + taxa;
-
-  alert("Total final: " + totalFinal);
-
-  localStorage.setItem("ultimoPedido", totalFinal);
+  alert("Total final com descontos/taxas: R$ " + totalFinal.toFixed(2));
+  localStorage.setItem("ultimoPedido", totalFinal.toFixed(2));
 
   limparTudo();
 }
 
 function limparTudo() {
-  itens = [];
-  total = 0;
-
-  document.getElementById("lista").innerHTML = "";
-  document.getElementById("total").innerText = 0;
-}
-
-function removerUltimo() {
-  itens.pop();
+  pedidoAtual.limpar();
   atualizarLista();
 }
 
-// função duplicada de cálculo (problema proposital)
-function calcularTotal() {
-  let soma = 0;
-
-  for (let i = 0; i < itens.length; i++) {
-    soma += itens[i].subtotal;
-  }
-
-  return soma;
+function removerUltimo() {
+  pedidoAtual.removerUltimo();
+  atualizarLista();
 }
