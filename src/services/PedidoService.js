@@ -1,6 +1,6 @@
 import { Pedido } from "../models/Pedido.js";
 import { ItemPedido } from "../models/ItemPedido.js";
-import { DescontoProgresso } from "./DescontoStrategy.js";
+import { DescontoProgresso } from "./DescontoService.js";
 import { PedidoRepository } from "../repositories/PedidoRepository.js";
 
 export class PedidoService {
@@ -8,14 +8,14 @@ export class PedidoService {
     if (PedidoService.instancia) return PedidoService.instancia; // Singleton
 
     this.pedido = new Pedido();
-    this.observers = []; // Observer
+    this.observers = []; // Para o Padrão Observer
     this.repository = new PedidoRepository();
-    this.descontoStrategy = new DescontoProgresso(); // Strategy
+    this.descontoStrategy = new DescontoProgresso();
 
     PedidoService.instancia = this;
   }
 
-  // Métodos do Observer
+  // Métodos do Padrão Observer para controle da View
   subscribe(observer) { this.observers.push(observer); }
   notify() { this.observers.forEach(obs => obs(this.pedido)); }
 
@@ -23,7 +23,7 @@ export class PedidoService {
     const item = new ItemPedido(produto, qtd);
     this.pedido.itens.push(item);
     this.calcularTotal();
-    this.notify(); // Notifica a view automaticamente
+    this.notify(); // Aciona automaticamente a atualização visual
   }
 
   calcularTotal() {
@@ -33,22 +33,19 @@ export class PedidoService {
 
   calcularTotalFinal() {
     const desconto = this.descontoStrategy.calcular(this.pedido.total);
-    const taxa = this.pedido.total * 0.05;
+    const taxa = this.pedido.total * 0.05; // 5% de taxa
     return this.pedido.total - desconto + taxa;
   }
 
-  async finalizarPedido() {
-    if (this.pedido.itens.length === 0) throw new Error("Pedido vazio");
+  async persistirEFinalizar() {
+    if (this.pedido.itens.length === 0) throw new Error("O carrinho está vazio.");
 
     const totalFinal = this.calcularTotalFinal();
-    const dadosFinais = { ...this.pedido, totalFinal, data: new Date() };
+    const pedidoEncerrado = { ...this.pedido, totalFinal, data: new Date() };
 
-    await this.repository.salvar(dadosFinais);
-
-    // Retorna os dados para gerar o link do WhatsApp
-    const resultado = { ...dadosFinais };
+    await this.repository.salvar(pedidoEncerrado);
     this.limpar();
-    return resultado;
+    return pedidoEncerrado;
   }
 
   limpar() {
