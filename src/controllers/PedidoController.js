@@ -1,29 +1,39 @@
 import { PedidoService } from "../services/PedidoService.js";
-import { ProdutoFactory } from "../services/ProdutoFactory.js";
-import { WhatsAppService } from "../services/WhatsAppService.js";
+
+// Factory Simples local para criação de produtos isolada da View
+class ProdutoFactory {
+  static criar(tipo) {
+    const catalogo = {
+      pastel: { nome: "Pastel", preco: 5 },
+      caldo: { nome: "Caldo", preco: 7 },
+      refrigerante: { nome: "Refrigerante", preco: 4 },
+      suco: { nome: "Suco", preco: 6 }
+    };
+    if (!catalogo[tipo]) throw new Error("Produto não cadastrado.");
+    return catalogo[tipo];
+  }
+}
 
 export class PedidoController {
   constructor() {
     this.pedidoService = new PedidoService();
   }
 
-  adicionarProduto(tipo, quantidade) {
-    if (!quantidade || quantidade <= 0) {
-      throw new Error("Quantidade inválida");
+  processarAdicao(tipoProduto, quantidade) {
+    if (isNaN(quantidade) || quantidade <= 0) {
+      throw new Error("Selecione uma quantidade válida.");
     }
-    const produto = ProdutoFactory.criar(tipo);
-    this.pedidoService.adicionarItem(produto, quantidade);
+
+    const dadosProduto = ProdutoFactory.criar(tipoProduto);
+    this.pedidoService.adicionarItem(dadosProduto, quantidade);
   }
 
-  async finalizar() {
+  async processarFechamento() {
     try {
-      const pedidoSalvo = await this.pedidoService.finalizarPedido();
-      const linkWhats = WhatsAppService.enviarResumo(pedidoSalvo);
-
-      // Abre o WhatsApp em uma nova aba para o cliente/estabelecimento
-      window.open(linkWhats, "_blank");
+      const pedidoFinalizado = await this.pedidoService.persistirEFinalizar();
+      return pedidoFinalizado;
     } catch (error) {
-      alert(error.message);
+      throw error;
     }
   }
 }
