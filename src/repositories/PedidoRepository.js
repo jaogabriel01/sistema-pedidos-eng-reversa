@@ -1,19 +1,19 @@
 export class PedidoRepository {
   constructor() {
-    this.apiUrl = "http://localhost:3000/pedidos"; // URL do seu JSON Server
+    this.apiUrl = "http://localhost:3000/pedidos";
   }
 
-  async salvar(pedido) {
+  async salvar(pedidoFinalizado) {
     try {
       const response = await fetch(this.apiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(pedido)
+        body: JSON.stringify(pedidoFinalizado)
       });
       return await response.json();
     } catch (error) {
-      console.error("Erro ao salvar no JSON Server, usando localStorage como fallback", error);
-      localStorage.setItem("ultimoPedido", JSON.stringify(pedido));
+      console.error("Erro ao conectar com o JSON Server:", error);
+      throw new Error("Falha na persistência dos dados.");
     }
   }
 }
