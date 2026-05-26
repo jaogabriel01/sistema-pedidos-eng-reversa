@@ -1,101 +1,150 @@
-# Sistema de Pedidos - Evolução Arquitetural e Reestruturação de Software
+# Sistema de Pedidos - Migração Arquitetural para MVC e Organização Estrutural de Software
 
 ## 🎓 Disciplina
-Arquitetura de Sistemas [cite: 2, 4]  
-**Professor:** Prof. Dr. Renato William Rodrigues de Souza [cite: 5]  
-**Curso:** Análise e Desenvolvimento de Sistemas [cite: 6]  
-**Instituição:** IFCE - Campus Boa Viagem [cite: 1, 29]  
+Arquitetura de Sistemas   
+**Professor:** Prof. Dr. Renato William Rodrigues de Souza  
+**Curso:** Análise e Desenvolvimento de Sistemas
+**Instituição:** IFCE - Campus Boa Viagem  
 
 ---
 
 ## 🚀 Sobre o Projeto (Evolução)
 
-Este projeto representa a evolução de um sistema monolítico de pedidos legados (analisado na Atividade 01) [cite: 10, 17] para um software maduro que segue as melhores práticas de engenharia e arquitetura de software[cite: 18]. O sistema original possuía alto acoplamento e baixa coesão, misturando manipulação de interface (DOM) com regras de negócio. 
+Este projeto representa a evolução contínua do sistema de pedidos da Pastelaria do Zé. Após a estruturação inicial em camadas realizada na Atividade 04, o software foi completamente reorganizado e reconstruído seguindo explicitamente o padrão arquitetural **MVC (Model-View-Controller)** tradicional. 
 
-A versão atual foi completamente reestruturada utilizando **Arquitetura em Camadas**, **Separação de Responsabilidades**, **Módulos ES6**, **Padrões de Projeto** e **Persistência Fake em API rest**[cite: 10, 11, 12, 13, 15, 67].
+O objetivo central desta etapa é garantir o desacoplamento rígido entre a interface gráfica e o núcleo lógico da aplicação, distribuindo as responsabilidades de forma previsível e isolando os componentes por meio do fluxo unidirecional: **View ➔ Controller ➔ Service ➔ Repository ➔ Model**.
 
 ---
 
-## 🛠️ Nova Estrutura Arquitetural (Camadas)
+## 🛠️ Estrutura Organizada do Projeto (Parte 1 e 11)
 
-O sistema foi organizado seguindo a estrutura de pastas proposta[cite: 21]:
+A árvore de diretórios do sistema foi estruturada exatamente conforme as especificações do padrão arquitetural:
 
 ```text
 /src
-  ├── /models         # Entidades de dados puras (Pedido, Produto, ItemPedido)
-  ├── /services       # Regras de negócio, Padrões de Projeto (Factory, Strategy, Observer)
-  ├── /controllers    # Intermediador/Comunicação entre a Visão e a Lógica
-  ├── /repositories   # Acesso e persistência de dados (JSON Server / API)
-  └── /views          # Interface do usuário (Captura de eventos e renderização do DOM)
+  ├── /models           # Entidades, estruturas de dados e comportamentos do domínio [cite: 180]
+  │     ├── Produto.js 
+  │     ├── Pedido.js 
+  │     └── ItemPedido.js 
+  ├── /controllers      # Captura de eventos, controle de fluxo e acionamento de serviços [cite: 198]
+  │     └── PedidoController.js 
+  ├── /services         # Lógica pura de negócios, regras de cálculo e estratégias [cite: 209]
+  │     ├── PedidoService.js 
+  │     └── DescontoService.js 
+  ├── /repositories     # Persistência de dados e comunicação assíncrona com API [cite: 215]
+  │     └── PedidoRepository.js 
+  └── /views            # Interface gráfica, renderização visual e escuta de eventos [cite: 189]
+        └── pedidoView.js 
 
 ```
 
 ---
 
-## 📐 Padrões de Projeto Aplicados
+## 📐 Aplicação dos Padrões de Projeto (Parte 2)
+
+Para sanar as limitações de crescimento do MVC puro, o sistema utiliza padrões de projeto de forma integrada:
 
 * 
-**Factory (Obrigatório):** Implementado na classe `ProdutoFactory` para isolar e centralizar a criação de produtos e a definição de seus respectivos preços.
-
-
-* 
-**Singleton (Obrigatório):** Aplicado em `PedidoService` para garantir que o estado do carrinho de compras possua uma única instância global gerenciando o pedido atual.
+**Factory:** Utilizada de forma isolada para encapsular e centralizar as regras de criação e precificação de produtos do cardápio.
 
 
 * 
-**Strategy (Opcional/Necessário):** Implementado através do `DescontoStrategy` para limpar condicionais complexas (`if/else`) de descontos, tornando as regras de taxas e promoções flexíveis e extensíveis.
+**Singleton:** Aplicado na classe `PedidoService` para manter uma instância global única que centraliza e protege o estado do carrinho de compras.
 
 
 * 
-**Observer (Opcional/Necessário):** Aplicado para fazer com que a camada de Visão (`PedidoView`) reaja e se atualize automaticamente sempre que houver adição ou remoção de itens na camada de Serviço (`PedidoService`).
+**Repository:** Isola o acesso a dados externos na classe `PedidoRepository`, gerenciando de forma transparente a comunicação assíncrona via requisições HTTP com o JSON Server.
 
 
 * 
-**Repository (Opcional/Necessário):** Abstrai a persistência de dados isolando as chamadas de rede do restante da aplicação através do `PedidoRepository`.
+**Strategy:** Implementado no arquivo `DescontoService.js` para gerenciar dinamicamente as diferentes taxas e promoções por faixas de preço, eliminando blocos de decisão (`if/else`) complexos.
+
+
+* 
+**Observer:** Estabelece a ligação reativa na qual a `pedidoView.js` se inscreve nas atualizações do `PedidoService.js`, forçando o DOM a renderizar os dados atualizados de forma automática toda vez que o carrinho sofrer alterações.
 
 
 
 ---
 
-## 📝 Justificativa Técnica (Parte 11)
+## 📝 Análise Arquitetural e Justificativas (Parte 7)
 
-### 1. Quais problemas foram resolvidos?
+### 1. O MVC melhorou a organização?
 
-Foram eliminados o uso de variáveis globais que poluíam o escopo da aplicação, funções com múltiplas responsabilidades (que calculavam valores e alteravam o HTML ao mesmo tempo), duplicação de lógica e, principalmente, a dependência direta do DOM dentro das regras de negócio.
+**Sim.** A divisão clara em componentes específicos (`Models`, `Views`, `Controllers`) determinou um lugar padronizado para cada trecho de código, extinguindo as responsabilidades misturadas.
 
-### 2. Como a arquitetura melhorou o sistema?
+### 2. O sistema ficou mais desacoplado?
 
-Ao separar o Frontend do Backend (Lógica Pura), o sistema ganhou independência tecnológica. Se no futuro houver a necessidade de trocar a interface de HTML/CSS puro para React ou Vue, toda a camada de negócios (`models` e `services`) poderá ser reaproveitada sem qualquer alteração.
+**Significativamente.** A interface do usuário (`View`) atua exclusivamente escutando eventos visuais e manipulando elementos visíveis, sem conhecer as regras financeiras de descontos ou as rotas de rede para persistência.
 
-### 3. Onde os padrões foram aplicados?
+### 3. Onde ainda existem problemas?
 
-* A **Factory** gerencia o catálogo e criação de produtos no arquivo `ProdutoFactory.js`.
+O acoplamento direto da `View` em relação ao `Controller` cria uma dependência de assinaturas de métodos. Se a assinatura de controle mudar, a interface associada precisará ser alterada. Além disso, a View ainda depende fortemente de IDs rígidos mapeados no HTML corporativo.
 
+### 4. O MVC seria suficiente para um sistema muito grande?
 
-* O **Singleton** protege a consistência do carrinho dentro de `PedidoService.js`.
+**Não de maneira isolada.** Em aplicações corporativas de grande escala, o MVC tradicional começa a atingir limites estruturais graves, demandando padrões complementares como microsserviços, CQRS ou Clean Architecture para evitar sobrecargas de arquivos.
 
+### 5. Quais limitações você percebeu?
 
-* O **Strategy** gerencia os algoritmos de desconto em `DescontoStrategy.js`.
+À medida que novas ações de tela são inseridas, os controladores passam a acumular múltiplos fluxos correlacionados, gerando um sintoma nocivo conhecido como **Controllers Gordos** (*Fat Controllers*), o que prejudica a legibilidade e escalabilidade do software.
 
+### 6. Onde os Services ajudaram?
 
-* O **Observer** vincula o método de renderização da `PedidoView.js` aos gatilhos de mudança de estado do `PedidoService.js`.
+Os *Services* impediram o inchaço dos controladores, concentrando toda a carga de regras de negócio puras, validações e os cálculos matemáticos de checkout.
 
+### 7. Onde os Repositories ajudaram?
 
-* O **Repository** gerencia as requisições HTTP assíncronas em `PedidoRepository.js`.
-
-
-
-### 4. Quais benefícios foram obtidos?
-
-Alta coesão, baixo acoplamento, código limpo de fácil leitura, facilidade para implementar testes automatizados (como os testes criados em `testes.js` para cálculo de total e descontos) e prontidão para escalabilidade do sistema.
+Os *Repositories* blindaram a aplicação contra alterações na infraestrutura de persistência. Toda a sintaxe de requisições `fetch` e manipulação de formato JSON fica encapsulada, permitindo que a troca do banco de dados seja feita sem impactar a interface ou as regras de negócio.
 
 ---
 
-## 🚦 Como Executar o Projeto
+## ⚠️ Os Problemas do Crescimento do MVC Tradicional (Parte 8)
 
-### Prorrequisitos
+Caso o ecossistema desta pastelaria se expandisse massivamente, os seguintes cenários críticos surgiriam na arquitetura purista adotada:
 
-É necessário possuir o `Node.js` instalado para rodar a API fake.
+* 
+**Controllers Gordos (*Fat Controllers*):** O controlador acumularia regras de fluxo de cupons, logística de entregas, cancelamentos e relatórios, quebrando o princípio de responsabilidade única.
+
+
+* 
+**Aumento do Acoplamento:** Modificações estruturais profundas nos objetos de modelo (`Models`) gerariam efeitos em cascata, exigindo alterações simultâneas nos controladores e exibições vinculadas.
+
+
+* 
+**Dificuldade de Navegação e Manutenção:** O desenvolvedor precisaria rastrear e abrir múltiplos arquivos e pastas distantes (`View` ➔ `Controller` ➔ `Service`) para realizar alterações em uma única funcionalidade trivial do sistema, elevando a complexidade operacional.
+
+
+
+---
+
+## 📊 Tabela de Comparação Arquitetural (Parte 9)
+
+Abaixo, detalha-se a avaliação comparativa entre o modelo monolítico de partida e a arquitetura MVC otimizada com padrões de projeto:
+
+| Critério | Sistema Original | MVC Refatorado |
+| --- | --- | --- |
+| **Organização** | Inexistente (código concentrado em arquivo monolítico legon) | Excelente (divisão estrutural padronizada por diretórios) 
+
+ |
+| **Coesão** | Baixa (funções exerciam múltiplas atribuições simultâneas) | Alta (cada componente possui responsabilidade atômica e única) 
+
+ |
+| **Acoplamento** | Crítico (regras de negócio acopladas ao DOM) | Baixo (módulos isolados por contratos e injeções) 
+
+ |
+| **Reutilização** | Nula (código amarrado à estrutura de tela) | Alta (Models e Services operam de maneira independente) |
+| **Clareza estrutural** | Confusa, gerando débito técnico acumulado | Transparente, autodocumentada e legível |
+| **Escalabilidade** | Inviável devido aos riscos de quebras em cascata | Moderada (preparada para crescer via modularização de serviços) |
+| **Facilidade de manutenção** | Complexa e passível de inserção de bugs colaterais | Simplificada pelo isolamento e independência das camadas |
+
+---
+
+## 🚦 Como Executar o Projeto (Parte 4 e 5)
+
+### Pré-requisitos
+
+Certifique-se de possuir o ambiente do **Node.js** configurado localmente.
 
 1. **Clone o repositório:**
 ```bash
@@ -104,35 +153,33 @@ git clone LINK_DO_REPOSITORIO
 ```
 
 
-2. **Instale o JSON Server globalmente (caso não possua):**
+2. **Instalação do Servidor de API Rest Fake:**
+Instale o módulo do `json-server` de forma global para simular o comportamento do banco de dados assíncrono:
+
+
 ```bash
 npm install -g json-server
 
 ```
 
 
-3. **Inicie o servidor de API fake:**
-Na raiz do projeto, execute o comando para rodar o banco de dados simulado:
+3. **Inicialização da API fake:**
+Na raiz do seu projeto, execute o comando abaixo para ativar o monitoramento dos endpoints de persistência de pedidos:
+
+
 ```bash
 json-server --watch db.json
 
 ```
 
 
-
-(O arquivo `db.json` será criado automaticamente se não existir, simulando a persistência de pedidos).
-
-
-4. **Abra o projeto:**
-Utilize uma extensão como o **Live Server** (do VS Code) para abrir o arquivo `index.html` no seu navegador.
-> *Nota: Como o projeto utiliza Módulos ES6 (`type="module"`), abrir o arquivo HTML dando um duplo clique direto pode gerar erros de CORS no navegador. Sempre execute utilizando um servidor local.*
+4. **Execução do Frontend:**
+Abra o arquivo principal `index.html` utilizando um servidor local de desenvolvimento (como a extensão **Live Server** do VS Code).
+> **Nota Importante:** Devido à utilização de Módulos JavaScript (`type="module"`), o navegador efetuará o bloqueio de requisições caso o arquivo seja aberto por duplo clique direto (`file://`). Certifique-se de utilizar a execução via servidor HTTP local (`http://localhost`).
 
 
-5. **Executar Testes de Unidade:**
-Você pode chamar ou visualizar a execução dos testes criados abrindo o arquivo `src/testes.js` ou verificando as asserções de validação de descontos no console.
+5. **Integração Externa (WhatsApp):**
+Ao finalizar com sucesso um pedido preenchido, o sistema invocará as operações controladas e gerará de forma transparente a mensagem estruturada via API pública `wa.me`, redirecionando o fluxo de atendimento para o número parametrizado.
 
 
 
-```
-
-```
