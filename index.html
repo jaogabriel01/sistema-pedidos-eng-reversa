@@ -2,7 +2,8 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <title>Pastelaria do Zé</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pastelaria do Zé - Sistema de Pedidos</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,30 +12,33 @@
   <h1>🍴 Sistema de Pedidos</h1>
 
   <div class="form">
+    <label for="produto">Selecione o Produto:</label>
     <select id="produto">
-      <option value="pastel">Pastel</option>
-      <option value="caldo">Caldo</option>
-      <option value="refrigerante">Refrigerante</option>
-      <option value="suco">Suco</option>
+      <option value="pastel">Pastel (R$ 5,00)</option>
+      <option value="caldo">Caldo (R$ 7,00)</option>
+      <option value="refrigerante">Refrigerante (R$ 4,00)</option>
+      <option value="suco">Suco (R$ 6,00)</option>
     </select>
 
-    <input type="number" id="qtd" placeholder="Quantidade">
+    <label for="qtd">Quantidade:</label>
+    <input type="number" id="qtd" placeholder="Quantidade" min="1" value="1">
 
-    <button onclick="adicionar()">Adicionar</button>
-    <button onclick="finalizar()">Finalizar Pedido</button>
+    <button id="btn-adicionar">Adicionar</button>
+    <button id="btn-finalizar" class="btn-success">Finalizar Pedido</button>
   </div>
 
   <div class="lista">
-    <h2>Itens</h2>
-    <ul id="lista"></ul>
+    <h2>Itens no Carrinho</h2>
+    <ul id="lista">
+      </ul>
   </div>
 
   <div class="total">
-    <h2>Total: R$ <span id="total">0</span></h2>
+    <h2>Total: R$ <span id="total">0.00</span></h2>
   </div>
 </div>
 
-<script src="script.js"></script>
+<script type="module" src="src/views/PedidoView.js"></script>
 
 </body>
 </html>

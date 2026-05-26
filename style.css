@@ -1,45 +1,145 @@
-body {
-  font-family: Arial;
-  background: #f4f4f4;
+/* Configurações Globais */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-.container {
-  width: 400px;
-  margin: auto;
-  background: white;
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f4f7f6;
+  color: #333;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
   padding: 20px;
-  border-radius: 10px;
+}
+
+/* Container Principal */
+.container {
+  width: 100%;
+  max-width: 450px;
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
 }
 
 h1 {
   text-align: center;
+  margin-bottom: 25px;
+  font-size: 24px;
+  color: #2c3e50;
 }
 
+h2 {
+  font-size: 18px;
+  color: #34495e;
+  margin-bottom: 10px;
+}
+
+/* Formulário e Inputs */
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  margin-bottom: 25px;
 }
 
+.form label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #7f8c8d;
+  margin-bottom: -4px;
+}
+
+select, input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccd1d9;
+  border-radius: 6px;
+  font-size: 16px;
+  transition: border-color 0.2s;
+}
+
+select:focus, input:focus {
+  outline: none;
+  border-color: #3498db;
+}
+
+/* Botões */
 button {
-  background: #28a745;
+  background: #3498db;
   color: white;
   border: none;
-  padding: 10px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 6px;
   cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
 }
 
 button:hover {
-  background: #218838;
+  background: #2980b9;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+button.btn-success {
+  background: #2ecc71;
+}
+
+button.btn-success:hover {
+  background: #27ae60;
+}
+
+/* Lista de Itens (Carrinho) */
+.lista {
+  margin-bottom: 25px;
 }
 
 .lista ul {
   list-style: none;
-  padding: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #edf0f2;
+  border-radius: 6px;
+  padding: 5px;
+  background: #fdfdfd;
 }
 
 .lista li {
-  background: #eee;
-  margin: 5px 0;
-  padding: 5px;
+  background: #f8f9fa;
+  margin: 6px 0;
+  padding: 10px 12px;
+  border-left: 4px solid #3498db;
+  border-radius: 4px;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+/* Seção de Total */
+.total {
+  background: #ecf0f1;
+  padding: 15px;
+  border-radius: 6px;
+  text-align: center;
+  border: 1px dashed #bdc3c7;
+}
+
+.total h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #2c3e50;
+}
+
+#total {
+  color: #e74c3c;
+  font-weight: bold;
 }
