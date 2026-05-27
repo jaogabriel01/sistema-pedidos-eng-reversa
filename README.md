@@ -1,185 +1,131 @@
-# Sistema de Pedidos - Migração Arquitetural para MVC e Organização Estrutural de Software
+# Sistema de Pedidos - Migração para Arquitetura Modular por Domínio (Contextos Delimitados)
 
-## 🎓 Disciplina
-Arquitetura de Sistemas   
-**Professor:** Prof. Dr. Renato William Rodrigues de Souza  
-**Curso:** Análise e Desenvolvimento de Sistemas
-**Instituição:** IFCE - Campus Boa Viagem  
-
----
-
-## 🚀 Sobre o Projeto (Evolução)
-
-Este projeto representa a evolução contínua do sistema de pedidos da Pastelaria do Zé. Após a estruturação inicial em camadas realizada na Atividade 04, o software foi completamente reorganizado e reconstruído seguindo explicitamente o padrão arquitetural **MVC (Model-View-Controller)** tradicional. 
-
-O objetivo central desta etapa é garantir o desacoplamento rígido entre a interface gráfica e o núcleo lógico da aplicação, distribuindo as responsabilidades de forma previsível e isolando os componentes por meio do fluxo unidirecional: **View ➔ Controller ➔ Service ➔ Repository ➔ Model**.
+## 🎓 Identificação Escolar
+* **Disciplina:** Arquitetura de Sistemas
+* **Professor:** Prof. Dr. Renato William Rodrigues de Souza
+* **Curso:** Análise e Desenvolvimento de Sistemas
+* **Instituição:** IFCE - Campus Boa Viagem
 
 ---
 
-## 🛠️ Estrutura Organizada do Projeto (Parte 1 e 11)
+## 🚀 Sobre o Projeto (Evolução Definitiva)
 
-A árvore de diretórios do sistema foi estruturada exatamente conforme as especificações do padrão arquitetural:
+Este projeto documenta a etapa final de maturação do sistema de pedidos da Pastelaria do Zé. Após a organização em camadas e a subsequente estruturação no padrão MVC Tradicional (Atividade 05), o software foi completamente refatorado para uma **Arquitetura Modular baseada em Domínios (Domain-Driven Design / Contextos Delimitados)**.
+
+O objetivo principal desta evolução é quebrar as divisões puramente técnicas do MVC tradicional (que agrupava arquivos por natureza de código e gerava o crescimento desordenado de pastas genéricas) e reorganizar a aplicação com foco em **contextos de negócio autônomos**, preparando o sistema para alta escalabilidade e isolamento de escopo.
+
+---
+
+## 🛠️ Organização Estrutural dos Módulos (/src/modules/)
+
+A nova árvore de diretórios do sistema reflete rigorosamente a divisão por domínios funcionais e responsabilidades bem delimitadas:
 
 ```text
 /src
-  ├── /models           # Entidades, estruturas de dados e comportamentos do domínio [cite: 180]
-  │     ├── Produto.js 
-  │     ├── Pedido.js 
-  │     └── ItemPedido.js 
-  ├── /controllers      # Captura de eventos, controle de fluxo e acionamento de serviços [cite: 198]
-  │     └── PedidoController.js 
-  ├── /services         # Lógica pura de negócios, regras de cálculo e estratégias [cite: 209]
-  │     ├── PedidoService.js 
-  │     └── DescontoService.js 
-  ├── /repositories     # Persistência de dados e comunicação assíncrona com API [cite: 215]
-  │     └── PedidoRepository.js 
-  └── /views            # Interface gráfica, renderização visual e escuta de eventos [cite: 189]
-        └── pedidoView.js 
+  ├── /modules
+  │     ├── /auth             # Domínio estrutural preparado para controle de acessos e identidade
+  │     │
+  │     ├── /products         # Domínio de Produtos (Catálogo)
+  │     │     ├── /entities   # Classe anatômica Produto.js
+  │     │     └── /services   # ProductService (Centraliza o Padrão Factory)
+  │     │
+  │     ├── /orders           # Domínio de Pedidos (Core Operacional)
+  │     │     ├── /controllers# PedidoController enxuto e desengordurado
+  │     │     ├── /entities   # Entidades puras Pedido.js e ItemPedido.js
+  │     │     ├── /repositories# PedidoRepository (Isolamento do JSON Server via fetch)
+  │     │     └── /services   # PedidoService (Gerenciador do Singleton e Observer)
+  │     │
+  │     ├── /payments         # Domínio de Pagamentos e Finanças
+  │     │     └── /services   # CalculadoraFinanceiraService (Regras fiscais e de desconto)
+  │     │
+  │     └── /shared           # Infraestrutura Global e Transversal
+  │           └── /middlewares# LoggerMiddleware e ErrorHandler (Padrão Middleware)
+  │
+  └── /views
+        └── pedidoView.js     # Interface JavaScript (Única camada externa aos módulos)
 
 ```
 
 ---
 
-## 📐 Aplicação dos Padrões de Projeto (Parte 2)
+## 📐 Padrões de Projeto Consolidados e Objetivos
 
-Para sanar as limitações de crescimento do MVC puro, o sistema utiliza padrões de projeto de forma integrada:
-
-* 
-**Factory:** Utilizada de forma isolada para encapsular e centralizar as regras de criação e precificação de produtos do cardápio.
-
-
-* 
-**Singleton:** Aplicado na classe `PedidoService` para manter uma instância global única que centraliza e protege o estado do carrinho de compras.
-
-
-* 
-**Repository:** Isola o acesso a dados externos na classe `PedidoRepository`, gerenciando de forma transparente a comunicação assíncrona via requisições HTTP com o JSON Server.
-
-
-* 
-**Strategy:** Implementado no arquivo `DescontoService.js` para gerenciar dinamicamente as diferentes taxas e promoções por faixas de preço, eliminando blocos de decisão (`if/else`) complexos.
-
-
-* 
-**Observer:** Estabelece a ligação reativa na qual a `pedidoView.js` se inscreve nas atualizações do `PedidoService.js`, forçando o DOM a renderizar os dados atualizados de forma automática toda vez que o carrinho sofrer alterações.
-
-
+* **Factory:** Encapsulado em `ProductService.js`, centralizando a criação física de produtos baseada no identificador selecionado, sem expor tabelas de preço para a View.
+* **Singleton:** Aplicado na classe `PedidoService` para blindar o estado em memória do carrinho de compras ativo, garantindo consistência única em toda a execução.
+* **Repository:** Implementado em `PedidoRepository.js`, encapsulando toda a lógica de persistência assíncrona com o JSON Server, isolando a API Fetch do restante da lógica de negócio.
+* **Observer:** Conecta a camada reativa da `pedidoView.js` às mudanças de estado em `PedidoService.js`, forçando o DOM a atualizar-se de forma transparente sempre que itens são incluídos.
+* **Middleware (Padrão Interceptor):** Introduzido no módulo `shared` com o `LoggerMiddleware` (auditoria automática de ações) e o `ErrorHandler` (captura global e tratamento seguro de exceções de negócio).
 
 ---
 
-## 📝 Análise Arquitetural e Justificativas (Parte 7)
+## 📝 Engenharia Reversa e Análise Técnica (Parte 1, 7 e 11)
 
-### 1. O MVC melhorou a organização?
+### 1. Limitações do MVC Tradicional Anterior
 
-**Sim.** A divisão clara em componentes específicos (`Models`, `Views`, `Controllers`) determinou um lugar padronizado para cada trecho de código, extinguindo as responsabilidades misturadas.
+No MVC técnico padrão, as pastas são agrupadas por tipo de arquivo (`controllers/`, `services/`). Conforme o sistema cresce, domínios completamente distintos (como Produtos, Vendas, Cupons e Entregas) passam a habitar os mesmos diretórios genéricos. Isso gera o espalhamento das regras de negócio, poluição visual e dificulta a localização de componentes, além de propiciar acoplamentos cruzados invisíveis.
 
-### 2. O sistema ficou mais desacoplado?
+### 2. O Fenômeno dos "Controllers Gordos" (*Fat Controllers*)
 
-**Significativamente.** A interface do usuário (`View`) atua exclusivamente escutando eventos visuais e manipulando elementos visíveis, sem conhecer as regras financeiras de descontos ou as rotas de rede para persistência.
+No modelo purista anterior, o controlador acumulava excesso de atribuições: manipulava erros visuais, aplicava cálculos fiscais diretamente e orquestrava fluxos paralelos. Na nova arquitetura modular, o controlador foi reduzido a um mero despachante. Ele recebe os parâmetros da View, delega as regras para os respectivos serviços de domínio (`ProductService`, `CalculadoraFinanceiraService`) e devolve o payload resolvido, respeitando estritamente o Princípio de Responsabilidade Única (SRP).
 
-### 3. Onde ainda existem problemas?
+### 3. Impacto na Facilidade de Navegação e Manutenção
 
-O acoplamento direto da `View` em relação ao `Controller` cria uma dependência de assinaturas de métodos. Se a assinatura de controle mudar, a interface associada precisará ser alterada. Além disso, a View ainda depende fortemente de IDs rígidos mapeados no HTML corporativo.
+Com a modularização orientada por domínio, a coesão espacial foi maximizada. Se uma regra de desconto progressivo ou uma alíquota de imposto precisar de alteração, o desenvolvedor atua cirurgicamente dentro da pasta `/payments/services`, sabendo que as classes estruturais de pedidos ou de interface gráfica estão completamente blindadas contra efeitos colaterais.
 
-### 4. O MVC seria suficiente para um sistema muito grande?
+### 4. Influência na Gestão e Divisão de Equipas
 
-**Não de maneira isolada.** Em aplicações corporativas de grande escala, o MVC tradicional começa a atingir limites estruturais graves, demandando padrões complementares como microsserviços, CQRS ou Clean Architecture para evitar sobrecargas de arquivos.
-
-### 5. Quais limitações você percebeu?
-
-À medida que novas ações de tela são inseridas, os controladores passam a acumular múltiplos fluxos correlacionados, gerando um sintoma nocivo conhecido como **Controllers Gordos** (*Fat Controllers*), o que prejudica a legibilidade e escalabilidade do software.
-
-### 6. Onde os Services ajudaram?
-
-Os *Services* impediram o inchaço dos controladores, concentrando toda a carga de regras de negócio puras, validações e os cálculos matemáticos de checkout.
-
-### 7. Onde os Repositories ajudaram?
-
-Os *Repositories* blindaram a aplicação contra alterações na infraestrutura de persistência. Toda a sintaxe de requisições `fetch` e manipulação de formato JSON fica encapsulada, permitindo que a troca do banco de dados seja feita sem impactar a interface ou as regras de negócio.
+No padrão MVC clássico, quando múltiplos desenvolvedores trabalham em funcionalidades paralelas (ex: um ajustando estoque e outro implementando cupons), ambos alteram inevitavelmente os mesmos diretórios centrais de controladores, gerando recorrentes conflitos de mesclagem de código (*merge conflicts*). Com os domínios isolados em módulos, diferentes squads ou programadores podem trabalhar de forma 100% independente nas pastas de seus respectivos escopos de negócio, otimizando o pipeline de entrega contínua.
 
 ---
 
-## ⚠️ Os Problemas do Crescimento do MVC Tradicional (Parte 8)
+## 📊 Tabela de Comparação Arquitetural (Parte 8)
 
-Caso o ecossistema desta pastelaria se expandisse massivamente, os seguintes cenários críticos surgiriam na arquitetura purista adotada:
-
-* 
-**Controllers Gordos (*Fat Controllers*):** O controlador acumularia regras de fluxo de cupons, logística de entregas, cancelamentos e relatórios, quebrando o princípio de responsabilidade única.
-
-
-* 
-**Aumento do Acoplamento:** Modificações estruturais profundas nos objetos de modelo (`Models`) gerariam efeitos em cascata, exigindo alterações simultâneas nos controladores e exibições vinculadas.
-
-
-* 
-**Dificuldade de Navegação e Manutenção:** O desenvolvedor precisaria rastrear e abrir múltiplos arquivos e pastas distantes (`View` ➔ `Controller` ➔ `Service`) para realizar alterações em uma única funcionalidade trivial do sistema, elevando a complexidade operacional.
-
-
-
----
-
-## 📊 Tabela de Comparação Arquitetural (Parte 9)
-
-Abaixo, detalha-se a avaliação comparativa entre o modelo monolítico de partida e a arquitetura MVC otimizada com padrões de projeto:
-
-| Critério | Sistema Original | MVC Refatorado |
+| Critério de Avaliação | Padrão MVC Tradicional | Arquitetura Modular por Domínio |
 | --- | --- | --- |
-| **Organização** | Inexistente (código concentrado em arquivo monolítico legon) | Excelente (divisão estrutural padronizada por diretórios) 
-
- |
-| **Coesão** | Baixa (funções exerciam múltiplas atribuições simultâneas) | Alta (cada componente possui responsabilidade atômica e única) 
-
- |
-| **Acoplamento** | Crítico (regras de negócio acopladas ao DOM) | Baixo (módulos isolados por contratos e injeções) 
-
- |
-| **Reutilização** | Nula (código amarrado à estrutura de tela) | Alta (Models e Services operam de maneira independente) |
-| **Clareza estrutural** | Confusa, gerando débito técnico acumulado | Transparente, autodocumentada e legível |
-| **Escalabilidade** | Inviável devido aos riscos de quebras em cascata | Moderada (preparada para crescer via modularização de serviços) |
-| **Facilidade de manutenção** | Complexa e passível de inserção de bugs colaterais | Simplificada pelo isolamento e independência das camadas |
+| **Organização Estrutural** | Técnica (agrupado por tipo de componente) | Funcional (agrupado por contexto de negócio) |
+| **Escalabilidade** | Limitada pelo crescimento vertical de pastas unificadas | Elevada (novas funcionalidades criam novos módulos isolados) |
+| **Acoplamento** | Moderado a Alto (fácil quebra de fronteiras) | Mínimo (fronteiras de contexto rígidas e delimitadas) |
+| **Coesão de Código** | Baixa a Média (arquivos espalhados pelo projeto) | Altíssima (tudo sobre o mesmo domínio fica na mesma pasta) |
+| **Tratamento de Erros** | Descentralizado (try/catch espalhados nas funções) | Centralizado (interceptado via Middleware global) |
+| **Facilidade de Manutenção** | Risco de impactos em cascata por falta de isolamento | Segura e focada por conter as alterações no escopo do módulo |
+| **Navegação no Projeto** | Confusa em sistemas complexos e extensos | Direta, previsível, contextualizada e limpa |
 
 ---
 
-## 🚦 Como Executar o Projeto (Parte 4 e 5)
+## 🗂️ Simulação de Gestão de Equipa - Backlog Ágil (Parte 11)
+
+Para mimetizar o fluxo de gerenciamento de um projeto corporativo real, a refatoração do sistema foi mapeada no seguinte backlog de Issues/Tarefas técnicas:
+
+* **TASK-01 (Shared & Infra):** Implementação do ecossistema interceptor global. Criação do middleware de auditoria (`LoggerMiddleware`) e do interceptor de exceções (`ErrorHandler`) para blindar as interações do DOM.
+* **TASK-02 (Products Domain):** Isolamento da entidade de dados e encapsulamento da tabela de preços vigentes do menu dentro da Factory do `ProductService`.
+* **TASK-03 (Orders Core):** Refatoração e acoplamento do `PedidoRepository` para conexão assíncrona HTTP REST estável com o JSON Server, além de configurar o Singleton gerenciador do carrinho.
+* **TASK-04 (Payments Domain):** Construção isolada do serviço de inteligência financeira (`CalculadoraFinanceiraService`), centralizando as deduções automáticas de desconto progressivo e taxas.
+* **TASK-05 (Views Interface):** Limpeza do arquivo `pedidoView.js`, removendo lógicas remanescentes, aplicando a escuta reativa do Observer e injetando os middlewares protetores do fluxo.
+
+---
+
+## 🚦 Instruções de Execução
 
 ### Pré-requisitos
 
-Certifique-se de possuir o ambiente do **Node.js** configurado localmente.
+Instale o ambiente do **Node.js** em sua máquina.
 
-1. **Clone o repositório:**
+1. **Clonar e Acessar o Projeto:**
 ```bash
 git clone LINK_DO_REPOSITORIO
 
 ```
 
 
-2. **Instalação do Servidor de API Rest Fake:**
-Instale o módulo do `json-server` de forma global para simular o comportamento do banco de dados assíncrono:
-
-
+2. **Ativação da API Fake REST (JSON Server):**
+Instale o pacote globalmente e inicialize o monitoramento dos endpoints de persistência executando na raiz:
 ```bash
 npm install -g json-server
-
-```
-
-
-3. **Inicialização da API fake:**
-Na raiz do seu projeto, execute o comando abaixo para ativar o monitoramento dos endpoints de persistência de pedidos:
-
-
-```bash
 json-server --watch db.json
 
 ```
 
 
-4. **Execução do Frontend:**
-Abra o arquivo principal `index.html` utilizando um servidor local de desenvolvimento (como a extensão **Live Server** do VS Code).
-> **Nota Importante:** Devido à utilização de Módulos JavaScript (`type="module"`), o navegador efetuará o bloqueio de requisições caso o arquivo seja aberto por duplo clique direto (`file://`). Certifique-se de utilizar a execução via servidor HTTP local (`http://localhost`).
-
-
-5. **Integração Externa (WhatsApp):**
-Ao finalizar com sucesso um pedido preenchido, o sistema invocará as operações controladas e gerará de forma transparente a mensagem estruturada via API pública `wa.me`, redirecionando o fluxo de atendimento para o número parametrizado.
-
-
-
+3. **Execução do Frontend:**
+Abra o arquivo `index.html` obrigatoriamente através de um servidor HTTP local (como a extensão **Live Server** do VS Code).
+> **Nota Crítica de Execução:** Como a aplicação consome módulos nativos do ES6 (`type="module"`), o navegador efetuará o bloqueio das chamadas caso o arquivo seja aberto por duplo clique direto via protocolo de arquivo (`file://`). Certifique-se de acessar utilizando `http://localhost`.
